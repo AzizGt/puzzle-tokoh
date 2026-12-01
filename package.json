@@ -1,0 +1,1 @@
+{"name":"taman-tokoh","version":"1.0.0","private":true,"description":"Game puzzle edukasi tokoh Muhammadiyah untuk anak TK","scripts":{"dev":"node server.cjs","start":"node server.cjs","check":"node --check dist/app.js"}}
