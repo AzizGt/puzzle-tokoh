@@ -1,17 +1,38 @@
 [
   {
-    "name": "Ahmad_Dahlan",
-    "source": "https://id.wikipedia.org/wiki/Ahmad_Dahlan",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Ahmad_Dahlan.jpg/600px-Ahmad_Dahlan.jpg"
+    "name": "KH Ahmad Dahlan",
+    "source": "https://muhammadiyah.or.id/sejarah-muhammadiyah/",
+    "image": "assets/level1.png",
+    "imageOrigin": "Foto referensi proyek: img/level1.png"
   },
   {
-    "name": "Ki_Bagus_Hadikusumo",
-    "source": "https://id.wikipedia.org/wiki/Ki_Bagus_Hadikusumo",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Bagoes_Hadikoesoemo.jpg/600px-Bagoes_Hadikoesoemo.jpg"
+    "name": "Siti Walidah",
+    "source": "https://muhammadiyah.or.id/2022/11/menapak-jejak-siti-walidah/",
+    "image": "assets/level2.png",
+    "imageOrigin": "Foto referensi proyek: img/level2.png"
   },
   {
-    "name": "Mas_Mansoer",
-    "source": "https://id.wikipedia.org/wiki/Mas_Mansoer",
-    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Mas_Mansoer%2C_ANRI.jpg/600px-Mas_Mansoer%2C_ANRI.jpg"
+    "name": "Ki Bagus Hadikusumo",
+    "source": "https://muhammadiyah.or.id/2024/08/sisi-lain-ki-bagus-hadikusumo-kesederhanaan-dan-kepenulisan/",
+    "image": "assets/level3.png",
+    "imageOrigin": "Foto referensi proyek: img/level3.png"
+  },
+  {
+    "name": "AR Fachruddin",
+    "source": "https://muhammadiyah.or.id/2021/03/kh-abdur-rozak-fachrudin-1971-1985/",
+    "image": "assets/level4.png",
+    "imageOrigin": "Foto referensi proyek: img/level4.png"
+  },
+  {
+    "name": "Kasman Singodimedjo",
+    "source": "https://muhammadiyah.or.id/2021/04/kasman-singodimedjo-sang-mister-islamis-dan-nasionalis/",
+    "image": "assets/level5.png",
+    "imageOrigin": "Foto referensi proyek: img/level5.png"
+  },
+  {
+    "name": "Fakhruddin",
+    "source": "https://muhammadiyah.or.id/2020/12/fachrodin-pembelajar-otodidak-yang-tajam-penanya-cemerlang-pikirannya-dan-suci-hatinya/",
+    "image": "assets/level6.png",
+    "imageOrigin": "Foto referensi proyek: img/level6.png"
   }
 ]
