@@ -8,6 +8,6 @@
     "start": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "check": "node --check public/app.js && node --check public/accounts.js && node --check public/music.js && node --check worker/api.mjs",
-    "test": "node tests/backend.mjs && node tests/music.cjs && node verify.cjs"
+    "test": "node tests/backend.mjs && node tests/music.cjs && node verify.cjs && node tests/local-admin.mjs && node scripts/build.mjs && node tests/static.mjs"
   }
 }

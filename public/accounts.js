@@ -1,5 +1,5 @@
 const Accounts=(()=>{
- let user=null,polling=false;
+ let user=null,polling=false,loggingOut=false;
  const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function api(path,options={}){
   const requestUser=user;
@@ -11,14 +11,24 @@ const Accounts=(()=>{
   }return data;
  }
  function updateProgress(rows){completed=[...new Set((rows||[]).map(row=>row.level-1).filter(i=>Number.isInteger(i)&&i>=0&&i<heroes.length))].sort((a,b)=>a-b);}
- function bar(){return user?`<div class="account-bar"><div><span class="account-avatar">${user.role==='admin'?'✿':'☀'}</span><span><b>${esc(user.name)}</b><small>${user.role==='admin'?'Admin pendamping':'Progres kelompok tersimpan di server'}</small></span></div><button class="account-out" data-account-logout>Keluar</button></div>`:'';}
+ function bar(){return user?`<div class="account-bar"><div><span class="account-avatar">${user.role==='admin'?'✿':'☀'}</span><span><b>${esc(user.name)}</b><small>${user.role==='admin'?'Admin pendamping':'Progres kelompok tersimpan di server'}</small></span></div><button class="account-out" data-account-logout>Logout</button></div>`:'';}
  function bind(){document.querySelectorAll('[data-account-logout]').forEach(b=>b.onclick=logout);}
- async function logout(){try{await api('/api/logout',{method:'POST',body:{}});user=null;completed=[];quizPending=false;closeModal();clearTimeout(finishTimer);clearTimeout(successTimer);window.gameMusic?.stop();renderLogin();}catch(error){toast(error.message);}}
+ async function logout(){
+  if(loggingOut)return;loggingOut=true;
+  document.querySelectorAll('[data-account-logout]').forEach(button=>button.disabled=true);
+  try{
+   await api('/api/logout',{method:'POST',body:{}});
+   user=null;completed=[];quizPending=false;challenge=null;startRequest++;
+   clearTimeout(finishTimer);clearTimeout(successTimer);closeModal();
+   window.gameMusic?.stop();renderLogin();
+  }catch(error){toast(error.message);}
+  finally{loggingOut=false;document.querySelectorAll('[data-account-logout]').forEach(button=>button.disabled=false);}
+ }
  function renderLogin(message=''){
   clearTimeout(finishTimer);clearTimeout(successTimer);view='login';document.body.classList.remove('playing');document.body.classList.add('auth-screen');
   main.innerHTML=`<section class="login-card"><div class="login-flower">✿</div><div class="eyebrow">BELAJAR HEBAT, BERMAIN BERSAMA</div><h1>Halo, kelompok<br><em>penjelajah!</em></h1><p>Masuk untuk melanjutkan petualangan kelompokmu.</p><form id="login-form"><label>ID akun<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Contoh: kelompok-matahari" required minlength="3" maxlength="32"></label><label>Kata sandi<input name="password" type="password" autocomplete="current-password" placeholder="Kata sandi dari pendamping" required minlength="8" maxlength="128"></label><p class="form-status" id="login-status" role="status">${esc(message)}</p><button class="button wide" type="submit">Masuk dan bermain</button></form><p class="login-note">Akun kelompok dibuat oleh admin pendamping.<br>Pakai akun yang sama untuk berbagi progres.</p></section>`;
   $('#login-form').onsubmit=async event=>{
-   event.preventDefault();const form=event.currentTarget,submit=form.querySelector('button[type="submit"]');submit.disabled=true;$('#login-status').textContent='Sedang masuk…';
+   event.preventDefault();window.gameMusic?.startIfEnabled();const form=event.currentTarget,submit=form.querySelector('button[type="submit"]');submit.disabled=true;$('#login-status').textContent='Sedang masuk…';
    try{const data=await api('/api/login',{method:'POST',body:{username:form.elements.username.value,password:form.elements.password.value}});user=data.user;updateProgress(data.progress);document.body.classList.remove('auth-screen');if(user.role==='admin')await renderAdmin();else renderHome();}
    catch(error){if($('#login-status'))$('#login-status').textContent=error.message;submit.disabled=false;}
   };

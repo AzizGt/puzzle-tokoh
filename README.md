@@ -4,7 +4,14 @@ Game puzzle tokoh Muhammadiyah untuk anak TK, dengan login kelompok, progres ber
 
 ## Menjalankan lokal
 
-Memerlukan Node.js 22.16 atau lebih baru dengan `node:sqlite`. Jalankan `node scripts/local-admin.mjs` dengan kata sandi admin (minimal 8 karakter) melalui stdin. Hash disimpan di `.dev-vars.json` yang diabaikan Git; ID admin adalah `admin`.
+Memerlukan Node.js 22.16 atau lebih baru dengan `node:sqlite`. Jalankan `node scripts/local-admin.mjs` dengan kata sandi admin (minimal 8 karakter) melalui stdin. Perintah ini membuat atau memperbarui akun admin di database lokal sehingga langsung bisa dipakai, termasuk saat server sudah berjalan. Hash disimpan di `.dev-vars.json` yang diabaikan Git; ID admin adalah `admin`. Menjalankan ulang perintah ini mengganti kata sandi admin lokal dan mengakhiri sesi admin lama, tanpa menghapus akun kelompok atau progres.
+
+Contoh PowerShell untuk penggunaan lokal pertama:
+
+```powershell
+'AdminLokal123!' | node scripts/local-admin.mjs
+npm start
+```
 
 Jalankan `npm start`, lalu buka http://127.0.0.1:4174. SQLite lokal berada di `.local/taman.db`; terpisah dari D1 produksi. Migrasi awal diterapkan oleh server lokal saat database masih kosong. Login admin lalu buat akun kelompok melalui tombol **Buat kelompok**.
 
@@ -21,7 +28,9 @@ Jalankan `npm start`, lalu buka http://127.0.0.1:4174. SQLite lokal berada di `.
 
 ## Musik dan materi
 
-Tombol ♫ membuka pemutar YouTube resmi **Mars Muhammadiyah – Sang Surya (UMM Version 2017)**, video `Zo1nt_j0NBo`. Pemutaran dimulai setelah ketukan pengguna; volume awal 20%, bisa diubah. Menutup panel, keluar akun, atau pindah tab menjeda musik. Koneksi internet dan izin penyematan dari YouTube diperlukan. Suara petunjuk terpisah menggunakan Speech Synthesis perangkat.
+Musik latar memakai `public/assets/bgm.mp3`, disalin langsung dari berkas yang disediakan di `musik/bgm.mp3`. Pemutar memakai HTML Audio, berulang, tanpa YouTube atau video. Musik dimulai setelah tombol masuk atau mulai bermain diketuk. Menutup pengaturan dan berpindah level tidak menghentikan musik. Volume awal 20%, bisa diubah; suara diturunkan selama petunjuk dibacakan. Logout menghentikan musik; saat pindah tab musik dijeda dan dilanjutkan ketika kembali. Pilihan volume dan jeda disimpan pada perangkat.
+
+Foto yang levelnya terkunci ditampilkan monokrom. Setelah level dibuka, foto kembali berwarna. Tombol **Logout** tersedia pada kartu akun, layar puzzle, dan dialog kuis; logout mengakhiri sesi perangkat tersebut dan mempertahankan progres kelompok di server.
 
 Data tokoh dan pilihan kuis berada di `public/heroes.js`; kunci tetap A, A, B, C, B, B. Enam foto dari `img/level1.png`–`img/level6.png` disalin tanpa perubahan ke `public/assets`. Foto menyatu pada satu gambar latar papan; keping terpasang tidak memiliki celah. Sumber materi tersedia di menu **Sumber & kredit**.
 

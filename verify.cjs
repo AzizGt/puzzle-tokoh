@@ -33,21 +33,23 @@ function harness(initial={}){
 
 (async()=>{
  const h=harness();assert.match(h.main.innerHTML,/0 dari 6 tokoh/);assert.equal(h.main.innerHTML.includes('data-size='),false,'Player cannot choose piece count');
+ assert.equal((h.main.innerHTML.match(/class="character is-locked"/g)||[]).length,5,'Only first hero is initially open');
  const correct=[0,0,1,2,1,1];
  for(let level=0;level<6;level++){
   await h.run(`startGame(${level})`);const count=level<2?4:9;
-  assert.equal(h.run('size*size'),count);assert.equal(h.run('order.length'),count);
+  assert.equal(h.run('size*size'),count);assert.equal(h.run('order.length'),count);assert.match(h.main.innerHTML,/data-account-logout>Logout/,'Logout available while playing');
   h.run('selected=1;place(0)');assert.equal(h.run('placed.length'),0);
   for(let piece=0;piece<count;piece++){
    h.main.querySelectorAll('[data-piece]').find(b=>Number(b.dataset.piece)===piece).onclick();
    h.main.querySelectorAll('[data-slot]').find(b=>Number(b.dataset.slot)===piece).onclick();
   }
   assert.equal(h.run('completed.length'),level);h.flush(h.run('finishTimer'));
-  const answers=h.content.querySelectorAll('[data-answer]');assert.equal(answers.length,3);
+  assert.match(h.content.innerHTML,/data-account-logout>Logout/,'Logout available in quiz');const answers=h.content.querySelectorAll('[data-answer]');assert.equal(answers.length,3);
   await answers[(correct[level]+1)%3].onclick();assert.equal(h.run('completed.length'),level);
   await answers[correct[level]].onclick();assert.equal(h.run('completed.length'),level+1);assert.ok(answers.every(b=>b.disabled));
   h.flush(h.run('successTimer'));assert.match(h.content.innerHTML,/Progres|Kamu sudah mengenal/);
  }
+ h.run('renderHome()');assert.equal(h.main.innerHTML.includes('character is-locked'),false,'Unlocked heroes return to color');
  h.run('renderCollection()');assert.match(h.main.innerHTML,/18 dari 18 bintang/);
  for(let i=1;i<=6;i++){const bytes=fs.readFileSync(`public/assets/level${i}.png`);assert.equal(bytes.readUInt32BE(16),400);assert.equal(bytes.readUInt32BE(20),400);}
  const stale=harness();stale.run('Accounts.api=()=>new Promise(resolve=>globalThis.finishStart=resolve)');const pending=stale.run('startGame(0)');stale.run("Accounts.user={id:'group-2',role:'group'};finishStart({challenge:'old',progress:[{level:1}]})");await pending;assert.equal(stale.run('view'),'explore');assert.equal(stale.run('completed.length'),0,'Do not apply stale progress after account switch');

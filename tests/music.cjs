@@ -1,19 +1,29 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const elements=new Map(),events={},timers=new Map();let options,plays=0,pauses=0,volume=0,id=0,scripts=0;
-function element(key){if(!elements.has(key))elements.set(key,{hidden:key==='#music-panel',value:'20',textContent:'',classList:{toggle(){}},setAttribute(){},scrollIntoView(){}});return elements.get(key);}
-const toggles=[element('#header-music'),element('#game-music')];
-const player={playVideo(){plays++;},pauseVideo(){pauses++;},setVolume(v){volume=v;},getIframe(){return{setAttribute(){}};}};
-const document={hidden:false,querySelector:element,querySelectorAll:()=>toggles,addEventListener:(name,f)=>events[name]=f,createElement:()=>({}),head:{appendChild(){scripts++;}}};
-const window={YT:{Player:class{constructor(_id,opts){options=opts;return player;}}}};
-vm.runInNewContext(fs.readFileSync('public/music.js','utf8'),{window,document,location:{origin:'https://puzzle.test'},setTimeout:f=>{timers.set(++id,f);return id;},clearTimeout:i=>timers.delete(i)});
-assert.equal(scripts,0);assert.equal(plays,0,'No autoplay on page load');
-toggles[0].onclick();assert.equal(options.videoId,'Zo1nt_j0NBo');assert.equal(options.playerVars.playsinline,1);assert.equal(options.height,200);assert.equal(element('#music-panel').hidden,false);
-options.events.onReady({target:player});assert.equal(volume,20);assert.equal(plays,1);
-options.events.onStateChange({data:1});assert.equal(element('#music-play').textContent,'Jeda musik');
-element('#music-play').onclick();assert.equal(pauses,1);element('#music-play').onclick();assert.equal(plays,2);
-element('#music-volume').value='35';element('#music-volume').oninput();assert.equal(volume,35);
-options.events.onStateChange({data:1});document.hidden=true;events.visibilitychange();assert.ok(pauses>=2,'Pause when tab is hidden');
-document.hidden=false;element('#music-close').onclick();assert.equal(element('#music-panel').hidden,true);
-toggles[1].onclick();options.events.onAutoplayBlocked();assert.match(element('#music-status').textContent,/tombol putar/);
-options.events.onError();assert.match(element('#music-status').textContent,/YouTube/);
-console.log('PASS: requested video, no initial autoplay, play/pause, volume, close, hidden-tab pause, mobile autoplay fallback and playback errors.');
+const nodes=new Map(),events={},audioEvents={},saved=new Map();let plays=0,pauses=0,blocked=false;
+function node(key){if(!nodes.has(key))nodes.set(key,{hidden:key==='#music-panel',value:'20',textContent:'',classList:{toggle(){}},setAttribute(){}});return nodes.get(key);}
+const toggles=[node('#header-music'),node('#game-music')];
+const audio=node('#background-music');audio.paused=true;audio.currentTime=12;
+audio.addEventListener=(name,f)=>audioEvents[name]=f;
+audio.play=async()=>{plays++;if(blocked){const e=new Error();e.name='NotAllowedError';throw e;}audio.paused=false;audioEvents.play?.();};
+audio.pause=()=>{pauses++;audio.paused=true;audioEvents.pause?.();};
+const document={hidden:false,querySelector:node,querySelectorAll:()=>toggles,addEventListener:(name,f)=>events[name]=f};
+const window={};
+vm.runInNewContext(fs.readFileSync('public/music.js','utf8'),{window,document,localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)}});
+(async()=>{
+ assert.equal(plays,0,'Do not autoplay before an interaction');assert.equal(audio.loop,true);assert.equal(audio.volume,.2);
+ assert.equal(await window.gameMusic.startIfEnabled(),true);assert.equal(plays,1);assert.equal(audio.paused,false);
+ toggles[0].onclick();assert.equal(node('#music-panel').hidden,false);
+ node('#music-close').onclick();assert.equal(node('#music-panel').hidden,true);assert.equal(audio.paused,false,'Closing settings must not stop background music');
+ window.gameMusic.bindButtons();assert.equal(audio.paused,false,'Rerendering puzzle must not interrupt music');
+ node('#music-volume').value='40';node('#music-volume').oninput();assert.equal(audio.volume,.4);
+ window.gameMusic.duck();assert.equal(audio.volume,.12);window.gameMusic.restoreVolume();assert.equal(audio.volume,.4);
+ node('#music-play').onclick();assert.equal(audio.paused,true);const count=plays;await window.gameMusic.startIfEnabled();assert.equal(plays,count,'Respect manually paused music');
+ node('#music-play').onclick();await Promise.resolve();assert.equal(audio.paused,false);
+ document.hidden=true;events.visibilitychange();assert.equal(audio.paused,true);document.hidden=false;events.visibilitychange();await Promise.resolve();assert.equal(audio.paused,false);
+ window.gameMusic.stop();assert.equal(audio.paused,true);assert.equal(audio.currentTime,0);assert.equal(node('#music-panel').hidden,true);
+ blocked=true;assert.equal(await window.gameMusic.startIfEnabled(),false);assert.match(node('#music-status').textContent,/Ketuk Putar/);
+ audioEvents.error();assert.match(node('#music-status').textContent,/belum bisa dimuat/);
+ const html=fs.readFileSync('public/index.html','utf8');assert.match(html,/<audio[^>]+src="assets\/bgm\.mp3/);assert.equal(/youtube|iframe/i.test(html),false);
+ assert.deepEqual(fs.readFileSync('public/assets/bgm.mp3'),fs.readFileSync('musik/bgm.mp3'));
+ console.log('PASS: native background MP3, first gesture, loop, continuous playback with settings closed, volume, narration ducking, pause/resume, logout stop, autoplay fallback and exact supplied audio.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

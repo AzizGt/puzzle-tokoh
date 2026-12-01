@@ -4,3 +4,6 @@
 /dist/
 /.local/
 /.dev-vars.json
+
+# Audio sumber disalin ke aset publik permainan.
+/musik/

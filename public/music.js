@@ -1,35 +1,52 @@
 window.gameMusic=(()=>{
- const VIDEO='Zo1nt_j0NBo';
- const panel=document.querySelector('#music-panel'),status=document.querySelector('#music-status'),play=document.querySelector('#music-play'),volume=document.querySelector('#music-volume');
- let player=null,ready=false,wanted=false,playing=false,loading=false,timer=null;
- const tell=text=>{status.textContent=text;};
- function update(){play.textContent=playing?'Jeda musik':wanted?'Batalkan pemuatan':'Putar musik';document.querySelectorAll('[data-music-toggle]').forEach(button=>{button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('music-active',playing);button.title=playing?'Musik sedang diputar':'Musik Sang Surya';});}
- function pause(){wanted=false;playing=false;if(ready)player.pauseVideo();update();tell('Musik dijeda. Ketuk Putar musik untuk melanjutkan.');}
- function fail(message){wanted=false;playing=false;loading=false;clearTimeout(timer);tell(message);update();}
- function createPlayer(){
-  if(player||!window.YT?.Player)return;
-  player=new window.YT.Player('music-video',{host:'https://www.youtube-nocookie.com',width:'100%',height:200,videoId:VIDEO,playerVars:{playsinline:1,controls:1,rel:0,loop:1,playlist:VIDEO,origin:location.origin},events:{
-   onReady:event=>{ready=true;loading=false;clearTimeout(timer);event.target.setVolume(Number(volume.value));const iframe=event.target.getIframe();iframe.setAttribute('title','Mars Muhammadiyah — Sang Surya, UMM 2017');iframe.setAttribute('referrerpolicy','strict-origin-when-cross-origin');if(wanted&&!panel.hidden&&!document.hidden)event.target.playVideo();else tell('Ketuk Putar musik untuk memulai.');update();},
-   onStateChange:event=>{playing=event.data===1;if(playing&&(panel.hidden||document.hidden)){pause();return;}if(playing){wanted=true;tell('Sang Surya sedang diputar. Selamat bermain!');}else if(event.data===2){wanted=false;tell('Musik dijeda.');}else if(event.data===3)tell('Menyiapkan musik…');update();},
-   onAutoplayBlocked:()=>fail('Ketuk tombol putar pada video YouTube untuk memulai musik.'),
-   onError:()=>fail('Video belum bisa diputar di sini. Coba lagi atau buka tautan YouTube.')
-  }});
+ const $=selector=>document.querySelector(selector);
+ const panel=$('#music-panel'),audio=$('#background-music'),status=$('#music-status'),play=$('#music-play'),volume=$('#music-volume');
+ let wanted=false,preferred=true,ducked=false,generation=0;
+ try{
+  const saved=Number(localStorage.getItem('taman-music-volume')??20);
+  volume.value=String(Number.isFinite(saved)?Math.min(100,Math.max(0,saved)):20);
+  preferred=localStorage.getItem('taman-music-enabled')!=='false';
+ }catch{}
+ const tell=message=>status.textContent=message;
+ function remember(){try{localStorage.setItem('taman-music-volume',volume.value);localStorage.setItem('taman-music-enabled',String(preferred));}catch{}}
+ function applyVolume(){audio.volume=Number(volume.value)/100*(ducked?.3:1);$('#music-volume-label').textContent=volume.value+'%';}
+ function update(){
+  const active=!audio.paused&&wanted;
+  play.textContent=active?'Jeda musik':'Putar musik';
+  document.querySelectorAll('[data-music-toggle]').forEach(button=>{button.setAttribute('aria-expanded',String(!panel.hidden));button.classList.toggle('music-active',active);button.title=active?'Musik latar sedang diputar':'Pengaturan musik latar';});
  }
- function ensure(){
-  if(ready){player.playVideo();return;}
-  if(loading)return;loading=true;tell('Menghubungkan ke YouTube…');
-  timer=setTimeout(()=>fail('YouTube belum terhubung. Periksa internet lalu ketuk Putar musik.'),15000);
-  if(window.YT?.Player){createPlayer();return;}
-  window.onYouTubeIframeAPIReady=createPlayer;
-  if(!document.querySelector('#youtube-player-api')){const script=document.createElement('script');script.id='youtube-player-api';script.src='https://www.youtube.com/iframe_api';script.onerror=()=>{script.remove();fail('YouTube belum terhubung. Periksa koneksi internet.');};document.head.appendChild(script);}
+ async function start(){
+  if(document.hidden)return false;
+  const revision=++generation;wanted=true;preferred=true;remember();
+  try{
+   await audio.play();
+   if(revision!==generation)return false;
+   if(!wanted||document.hidden){audio.pause();return false;}
+   tell('Musik diputar di latar. Panel ini boleh ditutup.');update();return true;
+  }catch(error){
+   if(revision!==generation)return false;
+   wanted=false;
+   tell(error.name==='NotAllowedError'?'Ketuk Putar musik untuk mengaktifkan suara.':'Musik belum bisa dimuat. Coba muat ulang halaman.');update();return false;
+  }
  }
- function start(){wanted=true;ensure();update();}
- function toggle(){if(panel.hidden){panel.hidden=false;start();panel.scrollIntoView({behavior:'smooth',block:'start'});}else{pause();panel.hidden=true;}update();}
- function bindButtons(){document.querySelectorAll('[data-music-toggle]').forEach(button=>button.onclick=toggle);update();}
- play.onclick=()=>{if(playing||wanted)pause();else start();};
- document.querySelector('#music-close').onclick=()=>{pause();panel.hidden=true;update();};
- volume.oninput=()=>{if(ready)player.setVolume(Number(volume.value));document.querySelector('#music-volume-label').textContent=volume.value+'%';};
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&(playing||wanted))pause();});
- bindButtons();
- return{bindButtons,stop(){pause();panel.hidden=true;update();}};
+ function pause(clearPreference=true){generation++;wanted=false;audio.pause();if(clearPreference){preferred=false;remember();}tell('Musik dijeda.');update();}
+ function showSettings(){panel.hidden=false;update();}
+ function bindButtons(){document.querySelectorAll('[data-music-toggle]').forEach(button=>button.onclick=()=>{panel.hidden=!panel.hidden;update();});update();}
+ play.onclick=()=>{if(wanted&&!audio.paused)pause();else void start();};
+ // Settings can close while the native audio element keeps playing.
+ $('#music-close').onclick=()=>{panel.hidden=true;update();};
+ volume.oninput=()=>{applyVolume();remember();};
+ audio.loop=true;
+ audio.addEventListener('play',()=>{if(!wanted||document.hidden)audio.pause();update();});
+ audio.addEventListener('pause',update);
+ audio.addEventListener('error',()=>{wanted=false;tell('Musik belum bisa dimuat. Coba muat ulang halaman.');update();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){generation++;audio.pause();update();}else if(wanted)void start();});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){panel.hidden=true;update();}});
+ applyVolume();bindButtons();
+ return{
+  bindButtons,showSettings,
+  startIfEnabled(){return preferred?start():Promise.resolve(false);},
+  duck(){ducked=true;applyVolume();},restoreVolume(){ducked=false;applyVolume();},
+  stop(){pause(false);ducked=false;applyVolume();try{audio.currentTime=0;}catch{}panel.hidden=true;update();}
+ };
 })();
