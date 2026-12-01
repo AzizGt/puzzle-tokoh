@@ -2,7 +2,7 @@
 if(process.stdin.isTTY)process.stdin.setRawMode(true);
 process.stdin.resume();let input='';
 process.stdin.on('data',async chunk=>{
- input+=chunk.toString();if(!input.includes('\n'))return;process.stdin.pause();
+ input+=chunk.toString();if(!/[\r\n]/.test(input))return;process.stdin.pause();
  try{
   const {url,token,password}=JSON.parse(input.trim());
   const headers={'OAI-Sites-Authorization':'Bearer '+token};
