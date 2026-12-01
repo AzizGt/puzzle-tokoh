@@ -1,25 +1,40 @@
 # Taman Tokoh
 
-Game puzzle web berbahasa Indonesia untuk mengenalkan enam tokoh Muhammadiyah kepada anak TK. Dibangun dengan HTML, CSS, dan JavaScript tanpa dependensi build.
+Game puzzle tokoh Muhammadiyah untuk anak TK, dengan login kelompok, progres bersama, dan dasbor admin. Frontend HTML/CSS/JavaScript; backend Cloudflare Worker + D1. Tidak ada dependensi npm.
 
-## Menjalankan
+## Menjalankan lokal
 
-Jalankan `npm start` dari folder ini, lalu buka http://127.0.0.1:4173. Atau gunakan server statis lain dengan direktori `dist` sebagai root.
+Memerlukan Node.js 22.16 atau lebih baru dengan `node:sqlite`. Jalankan `node scripts/local-admin.mjs` dengan kata sandi admin (minimal 8 karakter) melalui stdin. Hash disimpan di `.dev-vars.json` yang diabaikan Git; ID admin adalah `admin`.
 
-## Fitur
+Jalankan `npm start`, lalu buka http://127.0.0.1:4174. SQLite lokal berada di `.local/taman.db`; terpisah dari D1 produksi. Migrasi awal diterapkan oleh server lokal saat database masih kosong. Login admin lalu buat akun kelompok melalui tombol **Buat kelompok**.
 
-- Puzzle 4 atau 9 keping; klik/sentuh lalu pasang, atau seret dengan mouse.
-- Kuis nama sesudah puzzle lengkap, cerita singkat, bintang, dan pembukaan tokoh bertahap.
-- Bacakan petunjuk dan cerita menggunakan Speech Synthesis perangkat. Ketersediaan suara Indonesia bergantung browser/perangkat.
-- Progres disimpan pada localStorage perangkat. Atur ulang melalui menu pendamping.
-- Tampilan berfokus HP: navigasi bawah berlabel, tombol sentuh besar, papan dan keping dalam tampilan ringkas. Desktop juga didukung.
-- Navigasi keyboard, dialog, dan preferensi pengurangan animasi.
-- Enam tokoh: KH Ahmad Dahlan, Siti Walidah, Ki Bagus Hadikusumo, AR Fachruddin, Kasman Singodimedjo, dan Fakhruddin.
-- Kunci kuis berturut-turut A, A, B, C, B, B; pilihan tetap mengikuti QuestionBox.
-- Progres versi lama untuk tiga tokoh pertama dipertahankan; progres Mas Mansur tidak dialihkan ke AR Fachruddin.
+## Akun dan progres
 
-Data enam tokoh, cerita, pilihan A/B/C, dan kunci jawaban sesuai QuestionBox ada di `dist/heroes.js`. Logika permainan ada di `dist/app.js`. Enam foto referensi dari `img/level1.png` sampai `img/level6.png` disalin tanpa perubahan ke `dist/assets`. Papan dan keping memakai rasio persegi sesuai foto sumber. Sumber materi dan foto tersedia di menu Sumber & kredit. Nunito dan DM Sans dimuat dari Google Fonts, dengan font cadangan sistem saat offline.
+- Admin membuat ID, nama tampilan, dan kata sandi setiap kelompok. Tidak perlu data pribadi anak.
+- Anggota memakai akun kelompok yang sama untuk berbagi progres antarperangkat. Kelompok berbeda memiliki progres terpisah.
+- Level 1–2 selalu 4 keping; level 3–6 selalu 9 keping. Pemain tidak memilih jumlah keping.
+- Progres level disimpan sesudah jawaban benar, diverifikasi server. Tantangan terikat sesi; bintang tidak bertambah ganda saat level diulang.
+- Pembaruan progres dan dasbor admin setiap 15 detik. Progres yang dibagikan adalah penyelesaian level, bukan posisi keping yang sedang disusun.
+- Admin melihat enam level, bintang, percobaan jawaban lain, dan waktu aktivitas terakhir (WIB). Menu **Ganti kata sandi** tersedia.
+- Kata sandi disimpan sebagai hash PBKDF2 dengan salt; sesi memakai cookie HttpOnly, SameSite=Lax, Secure pada HTTPS. Login dibatasi; API menolak akses lintas kelompok dan non-admin.
+- Progres lama dalam localStorage tidak otomatis dipindah ke akun kelompok agar hasil antar kelompok tidak tercampur.
 
-Jalankan `npm run check` untuk memeriksa sintaks JavaScript.
+## Musik dan materi
 
-Jalankan `node verify.cjs` untuk memeriksa keenam kuis, pembukaan level, migrasi progres, serta puzzle 4/9 keping.
+Tombol ♫ membuka pemutar YouTube resmi **Mars Muhammadiyah – Sang Surya (UMM Version 2017)**, video `Zo1nt_j0NBo`. Pemutaran dimulai setelah ketukan pengguna; volume awal 20%, bisa diubah. Menutup panel, keluar akun, atau pindah tab menjeda musik. Koneksi internet dan izin penyematan dari YouTube diperlukan. Suara petunjuk terpisah menggunakan Speech Synthesis perangkat.
+
+Data tokoh dan pilihan kuis berada di `public/heroes.js`; kunci tetap A, A, B, C, B, B. Enam foto dari `img/level1.png`–`img/level6.png` disalin tanpa perubahan ke `public/assets`. Foto menyatu pada satu gambar latar papan; keping terpasang tidak memiliki celah. Sumber materi tersedia di menu **Sumber & kredit**.
+
+## Build dan penerbitan
+
+`npm run build` menghasilkan `dist/server/index.js` dengan aset publik tertanam. `.openai/hosting.json` mempertahankan ID Site dan binding D1 `DB`. SQL schema-only berada di `drizzle/`; Sites menerapkan migrasi saat publikasi. Runtime secret `ADMIN_BOOTSTRAP_HASH` dikonfigurasi di Sites, tidak ada dalam source atau bundle. Secret hanya dipakai untuk membuat akun admin pertama saat login berhasil; perubahan kata sandi berikutnya disimpan di database.
+
+Hosting Sites tetap memiliki kebijakan akses tersendiri. Login kelompok tidak mengubah apakah tautan Site privat atau publik.
+
+## Pemeriksaan
+
+- `npm run check`: sintaks frontend dan backend.
+- `npm test`: integrasi autentikasi/database, isolasi kelompok, otorisasi admin, progres, musik, dan alur puzzle.
+- `node scripts/build.mjs`: build tanpa paket eksternal.
+
+Pemeriksaan berbasis kode tidak menggantikan uji visual dan pemutaran YouTube pada HP nyata.
